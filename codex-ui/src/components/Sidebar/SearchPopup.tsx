@@ -16,9 +16,6 @@ type SearchPopupProps = {
   active: string;
   busy: boolean;
   onSelect: (id: string) => void;
-  /** Open the history panel before measuring the search anchor. */
-  onBeforeOpen?: () => void;
-  anchorId?: string;
 };
 
 const RECENT_LIMIT = 8;
@@ -32,7 +29,7 @@ function formatDate(timestamp: number) {
 }
 
 /** A compact, anchored search palette. The sidebar history remains untouched. */
-export function SearchPopup({entries, active, busy, onSelect, onBeforeOpen, anchorId}: SearchPopupProps) {
+export function SearchPopup({entries, active, busy, onSelect}: SearchPopupProps) {
   const uid=useId();
   const popupId=uid+'-search-popover',resultsId=uid+'-search-results';
   const [open, setOpen] = useState(false);
@@ -51,29 +48,26 @@ export function SearchPopup({entries, active, busy, onSelect, onBeforeOpen, anch
   const selectedIndex = matched.length ? Math.min(highlighted, matched.length - 1) : -1;
 
   const updatePosition = useCallback(() => {
-    const trigger = anchorId ? document.getElementById(anchorId) : triggerRef.current;
+    const trigger = triggerRef.current;
     if (!trigger) return;
     const rect = trigger.getBoundingClientRect();
     const width = Math.min(POPUP_WIDTH, window.innerWidth - SCREEN_GAP * 2);
     const left = Math.max(SCREEN_GAP, Math.min(rect.left - 8, window.innerWidth - width - SCREEN_GAP));
     const top = Math.max(document.documentElement.dataset.stripDesktop==='true'?52:SCREEN_GAP, Math.min(rect.bottom + 9, window.innerHeight - 170));
     setPosition({left, top});
-  }, [anchorId]);
+  }, []);
 
   const openSearch = useCallback(() => {
-    onBeforeOpen?.();
     setQuery('');
     setHighlighted(0);
     updatePosition();
     setOpen(true);
-    // A sidebar that was closed needs one paint before its new position is known.
-    requestAnimationFrame(updatePosition);
-  }, [updatePosition,onBeforeOpen]);
+  }, [updatePosition]);
 
   const closeSearch = useCallback((restoreFocus = false) => {
     setOpen(false);
-    if (restoreFocus) (anchorId ? document.getElementById(anchorId) : triggerRef.current)?.focus();
-  }, [anchorId]);
+    if (restoreFocus) triggerRef.current?.focus();
+  }, []);
 
   useEffect(() => {
     function onShortcut(event: KeyboardEvent) {
@@ -91,12 +85,6 @@ export function SearchPopup({entries, active, busy, onSelect, onBeforeOpen, anch
     document.addEventListener('keydown', onShortcut);
     return () => document.removeEventListener('keydown', onShortcut);
   }, [open, openSearch, closeSearch]);
-
-  useEffect(() => {
-    const onRequested=()=>openSearch();
-    window.addEventListener('stripbot:open-search',onRequested);
-    return()=>window.removeEventListener('stripbot:open-search',onRequested);
-  },[openSearch]);
 
   useEffect(() => {
     if (!open) return;
@@ -144,7 +132,7 @@ export function SearchPopup({entries, active, busy, onSelect, onBeforeOpen, anch
   }
 
   return <div className={styles.root} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))closeSearch();}}>
-    {!anchorId&&<StripIconButton
+    <StripIconButton
       ref={triggerRef}
       icon="search"
       label="搜索聊天记录"
@@ -155,7 +143,7 @@ export function SearchPopup({entries, active, busy, onSelect, onBeforeOpen, anch
       aria-expanded={open}
       aria-controls={open ? popupId : undefined}
       onClick={() => open ? closeSearch(true) : openSearch()}
-    />}
+    />
     {open && <div
       id={popupId}
       ref={popupRef}
@@ -164,7 +152,7 @@ export function SearchPopup({entries, active, busy, onSelect, onBeforeOpen, anch
       role="dialog"
       aria-label="搜索聊天记录"
     >
-      <div className={styles.searchField+" strip-search-field"}>
+      <div className={styles.searchField}>
         <Icon name="search" />
         <input
           ref={inputRef}

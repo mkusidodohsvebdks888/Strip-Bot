@@ -34,3 +34,4 @@ export default function ${slug}(){
 `;
  return {filename:'codex-ui/src/generated-ui/'+slug+'.tsx',source,diff:source.split('\n').map(line=>'+'+line).join('\n'),summary:'生成独立 '+target+' 预览组件，不覆盖现有业务页面。'};
 }
+

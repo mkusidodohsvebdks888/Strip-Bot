@@ -1,44 +1,51 @@
 import type {ReactNode} from 'react';
+import {NonoBrand} from '../Brand/NonoBrand';
 import {StripIconButton} from '../ui/StripIconButton';
 
 export type ToolView = 'history' | 'activity' | 'backend' | 'astrbot' | 'skills' | 'github-tools' | 'integrations' | 'plugins';
 
-const toolDefinitions:{id:ToolView;name:string;icon:string}[]=[
+const toolDefinitions:{id:ToolView;name:string;icon:string}[] = [
   {id:'history',name:'聊天记录',icon:'chat-soft'},
-  {id:'backend',name:'本地项目',icon:'folder-soft'},
+  {id:'activity',name:'执行记录与输出',icon:'terminal-soft'},
+  {id:'backend',name:'本地后端',icon:'server'},
   {id:'skills',name:'Skills 技能',icon:'blocks'},
-  {id:'plugins',name:'插件与工具',icon:'layout-grid'},
-  {id:'integrations',name:'MCP 连接',icon:'plug'},
-  {id:'github-tools',name:'GitHub 工具',icon:'git-branch'},
-  {id:'astrbot',name:'机器人',icon:'bot'},
+  {id:'plugins',name:'工具与插件',icon:'package'},
 ];
-export const toolTitle=(view:ToolView)=>toolDefinitions.find(item=>item.id===view)?.name||'工具';
+export const toolTitle = (view:ToolView) => toolDefinitions.find(item=>item.id===view)?.name || '工具';
 
-export function ToolRail({active,opened,settings,onTool,accountControl}:{
-  active:ToolView;opened:boolean;settings:boolean;
-  onTool:(view:ToolView)=>void;
-  accountControl?:ReactNode;
+export function ToolRail({active,opened,settings,busy,onTool,onNew,onSearch,onAttach,onToggle,onSettings,accountControl,searchControl}:{
+  active:ToolView;opened:boolean;settings:boolean;busy:boolean;
+  onTool:(view:ToolView)=>void;onNew:()=>void;onSearch?:()=>void;onAttach:()=>void;onToggle:()=>void;onSettings:()=>void;accountControl?:ReactNode;searchControl?:ReactNode;
 }){
   return <nav className="strip-tool-rail strip-drag" aria-label="Strip Bot 工具栏">
     <div className="strip-tool-rail__group strip-tool-rail__group--top">
-      {toolDefinitions.map(item=><StripIconButton key={item.id} className="strip-tool-btn"
-        active={!settings&&opened&&active===item.id} label={item.name} icon={item.icon}
-        aria-pressed={!settings&&opened&&active===item.id} aria-controls="strip-tool-panel"
-        onClick={()=>onTool(item.id)}/>)}
+      <StripIconButton className="strip-tool-btn strip-tool-btn--brand" label="返回对话" onClick={()=>onTool('history')}><NonoBrand className="strip-tool-brand"/></StripIconButton>
+      <StripIconButton className="strip-tool-btn" label="新建对话" icon="square-pen" disabled={busy} onClick={onNew}/>
+      {searchControl ?? <StripIconButton className="strip-tool-btn" label="搜索会话" icon="search" onClick={onSearch}/>}
+      <div className="strip-tool-rail__divider"/>
+      {toolDefinitions.map(item=><StripIconButton key={item.id} className="strip-tool-btn" active={!settings && opened && active===item.id} label={item.name} icon={item.icon} aria-pressed={!settings && opened && active===item.id} aria-controls="strip-tool-panel" onClick={()=>onTool(item.id)}/>)}
+      <StripIconButton className="strip-tool-btn" label="添加附件" icon="plus" disabled={busy} onClick={onAttach}/>
     </div>
     <div className="strip-tool-rail__spacer"/>
     <div className="strip-tool-rail__group strip-tool-rail__group--bottom">
-
       {accountControl}
+      <div className="strip-tool-rail__divider"/>
+      <StripIconButton className="strip-tool-btn" active={settings} label="设置与连接" icon="settings" aria-pressed={settings} onClick={onSettings}/>
+      <StripIconButton className="strip-tool-btn" title={(opened?'收起工具面板':'展开工具面板')+' (Ctrl+B)'} label={opened?'收起工具面板':'展开工具面板'} icon={opened?'panel-left':'panel-right'} aria-keyshortcuts="Control+B Meta+B" aria-controls="strip-tool-panel" aria-expanded={opened} onClick={onToggle}/>
     </div>
   </nav>;
 }
 
-export function ToolPanel({active,opened,children}:{active:ToolView;opened:boolean;children:ReactNode}){
-  return <aside id="strip-tool-panel"
-    className={'strip-tool-panel'+(['plugins','github-tools','integrations','astrbot'].includes(active)?' strip-tool-panel--plugins':'')+(opened?' strip-sidebar-open':'')}
-    aria-label={toolTitle(active)} aria-hidden={!opened} hidden={!opened}>
-    <header className="strip-tool-panel__header strip-drag"><strong>{toolTitle(active)}</strong></header>
-    <div className={'strip-tool-panel__body'+(active==='history'?' is-history':'')}>{children}</div>
+export function ToolPanel({active,opened,onClose,children}:{active:ToolView;opened:boolean;onClose:()=>void;children:ReactNode}){
+  return <aside id="strip-tool-panel" className={'strip-tool-panel'+(active==='plugins'?' strip-tool-panel--plugins':'')+(opened?' strip-sidebar-open':'')} aria-label={toolTitle(active)} aria-hidden={!opened} hidden={!opened}>
+    <header className="strip-tool-panel__header strip-drag">
+      <div className="strip-tool-panel__brand"><span className="strip-tool-panel__eyebrow">STRIP BOT / 工作区</span><strong>{toolTitle(active)}</strong></div>
+      <StripIconButton className="strip-tool-panel__close" title="收起面板 (Ctrl+B)" label="收起工具面板" icon="panel-left" onClick={onClose}/>
+    </header>
+    <div className={'strip-tool-panel__body'+(active==='history'?' is-history':'')}>
+      {children}
+    </div>
   </aside>;
 }
+
+

@@ -12,3 +12,5 @@ test('packaged desktop ships the marketplace catalog used by its backend',{skip:
  assert(registry.mcpServers.some(entry=>entry.id==='stripbot-cloud'));
  assert(asar.extractFile(path.resolve(archive),'backend/marketplace.cjs').length>0);
 });
+
+
